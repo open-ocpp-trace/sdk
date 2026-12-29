@@ -14,7 +14,8 @@ and `conformance/README.md` before touching the corpus or conformance tests.
 - Create a directory only with the work that fills it; no `.gitkeep`
   placeholders. Planned directories are tracked by issues #3–#10.
 - `core` has no I/O or runtime-specific API; `jsonl` depends on `core`,
-  never the reverse.
+  never the reverse. `ocpp-ts` depends on `core` and imports only types of
+  `@open-ocpp-stack/ocpp-ts`, its peer; nothing depends on it.
 - Conformance tests enumerate fixtures from `conformance/manifest.sha256`,
   never by listing the cache, so a missing corpus fails instead of running
   zero tests.

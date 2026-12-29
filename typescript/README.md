@@ -3,10 +3,11 @@
 TypeScript implementation of the
 [Open OCPP Trace](https://github.com/open-ocpp-trace/specification) format.
 
-| Package                  | Directory                          | Purpose                                     |
-| ------------------------ | ---------------------------------- | ------------------------------------------- |
-| `@open-ocpp-trace/core`  | [`packages/core`](packages/core)   | Record model and validation, no I/O         |
-| `@open-ocpp-trace/jsonl` | [`packages/jsonl`](packages/jsonl) | JSONL reading and writing, on top of `core` |
+| Package                    | Directory                              | Purpose                                                           |
+| -------------------------- | -------------------------------------- | ----------------------------------------------------------------- |
+| `@open-ocpp-trace/core`    | [`packages/core`](packages/core)       | Record model and validation, no I/O                               |
+| `@open-ocpp-trace/jsonl`   | [`packages/jsonl`](packages/jsonl)     | JSONL reading and writing, on top of `core`                       |
+| `@open-ocpp-trace/ocpp-ts` | [`packages/ocpp-ts`](packages/ocpp-ts) | Optional: records from the messages that the ocpp-ts SDK observes |
 
 Package boundaries are described in
 [docs/architecture.md](../docs/architecture.md#package-boundaries).
@@ -44,8 +45,8 @@ re-runs the tests on change.
 
 `vp run smoke` runs [`scripts/smoke-consumer.sh`](scripts/smoke-consumer.sh)
 (`sh scripts/smoke-consumer.sh` is the same). It builds every package,
-packs `core` and `jsonl` as they are published, checks the tarballs (see
-[Packed packages](#packed-packages)), installs both tarballs with
+packs every package as it is published, checks the tarballs (see
+[Packed packages](#packed-packages)), installs the tarballs with
 npm into a throwaway project outside the workspace, then imports every
 public entry point and writes and reads one record back under Node.js and
 under Bun, and type-checks a TypeScript consumer with `tsc --noEmit` under
@@ -67,7 +68,7 @@ The tarballs installed by the smoke test are the ones a release publishes.
 After `vp run -r pack`:
 
 ```sh
-sh scripts/pack-release.sh <dir> [core] [jsonl]   # write the published tarballs to <dir>
+sh scripts/pack-release.sh <dir> [core] [jsonl] [ocpp-ts]   # write the published tarballs to <dir>
 sh scripts/verify-packages.sh <dir>/*.tgz         # check them
 ```
 
@@ -99,7 +100,8 @@ typescript/
     │   ├── src/        package sources, runtime-neutral
     │   ├── test/       tests, with their own tsconfig.json
     │   └── vite.config.ts  pack configuration
-    └── jsonl/          same layout
+    ├── jsonl/          same layout
+    └── ocpp-ts/        same layout, and examples/
 ```
 
 The packages' sources are compiled with `lib: ["ES2022"]` and `types: []`:

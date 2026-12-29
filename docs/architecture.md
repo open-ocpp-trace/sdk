@@ -15,7 +15,8 @@ sdk/
 ├── typescript/         TypeScript implementation, Bun + Vite+          (present)
 │   └── packages/
 │       ├── core/       @open-ocpp-trace/core
-│       └── jsonl/      @open-ocpp-trace/jsonl
+│       ├── jsonl/      @open-ocpp-trace/jsonl
+│       └── ocpp-ts/    @open-ocpp-trace/ocpp-ts, optional adapter
 ├── README.md
 ├── CONTRIBUTING.md                                                     (present)
 └── LICENSE
@@ -93,16 +94,33 @@ Reads and writes Open OCPP Trace JSONL on top of `core`.
 such as a file, a Node.js stream or a browser `ReadableStream`, are thin
 wrappers that applications or examples provide. Details: #7, #8.
 
+### `ocpp-ts` (TypeScript only)
+
+Maps the messages that the [ocpp-ts](https://github.com/open-ocpp-stack/ocpp-ts)
+SDK observes to records. It is an adapter, published apart so that a consumer of
+`core` or `jsonl` never installs ocpp-ts, and ocpp-ts never depends on this SDK.
+
+- It lives here, and not in ocpp-ts, because it follows the format: a new
+  format version changes it with `core`.
+- It depends on `core`, and imports only types of ocpp-ts, its peer dependency.
+- It is a pure mapping. Subscription, buffering, redaction and storage stay in
+  the application.
+- What the format cannot represent, a transport event for instance, gives a
+  reason and no record.
+
+Other languages have no such package to provide.
+
 ### Dependency direction
 
 ```text
-application ──▶ jsonl ──▶ core
-     │                      ▲
-     └──────────────────────┘
+application ──▶ jsonl ───▶ core
+     │                       ▲
+     ├───────────────────────┤
+     └────────▶ ocpp-ts ─────┘
 ```
 
 - `jsonl` depends on `core`. `core` depends on neither `jsonl` nor any
-  application code.
+  application code. No package depends on `ocpp-ts`.
 - Applications may depend on `core` alone, for example to validate records
   received one by one over a transport.
 - Neither package depends on a runtime-specific API. Runtime-specific code
@@ -134,6 +152,7 @@ exposes:
 | --- | --- |
 | `core` | record types, version constants, record validation and its diagnostics |
 | `jsonl` | single-line parse, incremental reader, writer / serializer |
+| `ocpp-ts` | the record of an observed message, or why it has none |
 
 Stable extension points are those of the format itself:
 
@@ -166,7 +185,7 @@ The SDK version and the format version are distinct and evolve independently.
 - Packages are versioned per implementation: a TypeScript release does not
   imply a release of another language. Within the TypeScript implementation,
   the packages share one version and are released together, because
-  `jsonl` pins the exact version of `core` (see
+  `jsonl` and `ocpp-ts` pin the exact version of `core` (see
   [typescript/RELEASING.md](../typescript/RELEASING.md#versioning)).
 - Each package declares the format versions it reads and writes. The
   compatibility matrix and the policy for unsupported versions are documented

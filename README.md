@@ -43,7 +43,9 @@ In scope:
 Out of scope, left to the applications that use the SDK:
 
 - decoding OCPP wire messages (payload semantics, OCPP JSON schemas);
-- logger adapters for a specific simulator or charging station;
+- logger adapters for a specific simulator or charging station (the optional
+  `@open-ocpp-trace/ocpp-ts` maps the messages of the
+  [ocpp-ts](https://github.com/open-ocpp-stack/ocpp-ts) SDK, a library);
 - storage, buffering and retries;
 - viewer or analysis UI;
 - transports such as SSE, WebSocket or Socket.IO.
@@ -52,7 +54,7 @@ Out of scope, left to the applications that use the SDK:
 
 | Language | Directory | Packages | Status |
 | --- | --- | --- | --- |
-| TypeScript | [`typescript/`](typescript/README.md) | `@open-ocpp-trace/core`, `@open-ocpp-trace/jsonl` | in development |
+| TypeScript | [`typescript/`](typescript/README.md) | `@open-ocpp-trace/core`, `@open-ocpp-trace/jsonl`, `@open-ocpp-trace/ocpp-ts` | in development |
 
 Each implementation is self-contained: it owns its toolchain, dependencies,
 CI and releases. The repository root imposes no language toolchain, so working

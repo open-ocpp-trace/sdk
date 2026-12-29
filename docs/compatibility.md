@@ -15,7 +15,8 @@ The SDK version (the semantic version of a package) and the format version
 which SDK release a new format version calls for, is defined in
 [docs/architecture.md § Versioning](architecture.md#versioning).
 
-Both TypeScript packages are at version `0.1.0`, their first release.
+`@open-ocpp-trace/core` and `@open-ocpp-trace/jsonl` are at version `0.1.0`,
+their first release. `@open-ocpp-trace/ocpp-ts` is not released yet.
 
 ## Format versions
 
@@ -41,6 +42,16 @@ The writer validates records with the same `core` rules before writing them,
 and writes `schemaVersion` as given; it does not stamp a version. No writer
 test exercises an unsupported `schemaVersion` specifically.
 
+### ocpp-ts adapter
+
+| Claim | Evidence |
+| --- | --- |
+| The frames of every fixture, observed again, give the records and the consumer view of the fixture | `ocpp-ts/test/corpus.test.ts` ("the frames of the conformance corpus, observed again"). The corpus has OCPP 1.6 over JSON only. |
+| The traces of the example applications are valid and correlated, over OCPP-J and SOAP | `ocpp-ts/test/examples.test.ts` ("the trace of an example application") |
+| What format v1.1 cannot represent gives no record | `ocpp-ts/test/message.test.ts` ("writes no record for what is no message of the format", "does not hold …") |
+| No content without `content: "raw"` | `ocpp-ts/test/message.test.ts`, `ocpp-ts/test/observation.test.ts` ("leaves out by default …") |
+| `@open-ocpp-stack/ocpp-ts` 0.0.1-alpha.9 | Its version in the `devDependencies` of the package, for the tests and the smoke test. Later versions of the peer range are not tested. |
+
 ## Runtimes
 
 Two kinds of requirement are involved:
@@ -63,7 +74,7 @@ Two kinds of requirement are involved:
 | Node.js 26 | untested | Allowed by the development toolchain range only; in no CI job. |
 | Node.js below 22 | untested | In no CI job; the packages declare no `engines`. |
 | Bun 1.4.4 | smoke-tested | Job `Clean-consumer smoke test` imports every entry point of the packed packages and writes and reads one record under Bun (`bun --no-install smoke.mjs` in `smoke-consumer.sh`). The test suite does not run under Bun. |
-| Browsers | claimed, enforced at compile time | Not run. The packages' sources compile with `lib: ["ES2022"]` and `types: []` ([`typescript/tsconfig.base.json`](../typescript/tsconfig.base.json)), so a Node.js, Bun or DOM API fails `vp check` in the `TypeScript (Node.js …)` jobs; each package is bundled with `platform: "neutral"` (`core/vite.config.ts`, `jsonl/vite.config.ts`). |
+| Browsers | claimed, enforced at compile time | Not run. The packages' sources compile with `lib: ["ES2022"]` and `types: []` ([`typescript/tsconfig.base.json`](../typescript/tsconfig.base.json)), so a Node.js, Bun or DOM API fails `vp check` in the `TypeScript (Node.js …)` jobs; each package is bundled with `platform: "neutral"` (`core/vite.config.ts`, `jsonl/vite.config.ts`, `ocpp-ts/vite.config.ts`). |
 | Deno | claimed, enforced at compile time | Same evidence as browsers; not run. |
 
 ### Runtime globals
@@ -79,7 +90,7 @@ Two kinds of requirement are involved:
 | Claim | Evidence |
 | --- | --- |
 | The published exports and types resolve: only `package.json`, `README.md`, `LICENSE` and `dist/` are packed, every `exports` target exists, and TypeScript resolves the types of every entry point under the `node16` (ESM) and `bundler` resolutions | Job `Clean-consumer smoke test`: `typescript/scripts/verify-packages.sh` on each packed tarball (`scripts/release-manifest.ts inspect`, `publint --strict`, `attw --profile esm-only`) |
-| The packed type declarations type-check with TypeScript 6.0.3 under the `bundler` and `nodenext` module resolutions | Job `Clean-consumer smoke test`: `tsc --noEmit` on `typescript/scripts/smoke-consumer/consumer.ts` with `typescript/scripts/smoke-consumer/tsconfig.bundler.json` and `tsconfig.nodenext.json` |
+| The packed type declarations type-check with TypeScript 6.0.3 under the `bundler` and `nodenext` module resolutions | Job `Clean-consumer smoke test`: `tsc --noEmit` on `typescript/scripts/smoke-consumer/consumer.ts` and `consumer-ocpp-ts.ts`, with the `tsconfig.*.json` beside them |
 
 Other TypeScript versions are not tested.
 
