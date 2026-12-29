@@ -59,7 +59,8 @@ values or rules of its own to the record schema.
 
 ## Package boundaries
 
-Each implementation provides the same two packages. The names below are those
+Each implementation provides the same two packages, `core` and `jsonl`, and may
+add [adapters](#adapters). The names below are those
 of the TypeScript implementation; other languages follow their ecosystem's
 naming conventions while keeping the same split.
 
@@ -94,7 +95,13 @@ Reads and writes Open OCPP Trace JSONL on top of `core`.
 such as a file, a Node.js stream or a browser `ReadableStream`, are thin
 wrappers that applications or examples provide. Details: #7, #8.
 
-### `ocpp-ts` (TypeScript only)
+### Adapters
+
+An adapter is an optional package that produces records from what a public
+library observes. It depends on `core`, imports only types from that library, its
+peer dependency, is a pure mapping, and no package depends on it.
+
+#### `ocpp-ts` (TypeScript only)
 
 Maps the messages that the [ocpp-ts](https://github.com/open-ocpp-stack/ocpp-ts)
 SDK observes to records. It is an adapter, published apart so that a consumer of
@@ -102,13 +109,10 @@ SDK observes to records. It is an adapter, published apart so that a consumer of
 
 - It lives here, and not in ocpp-ts, because it follows the format: a new
   format version changes it with `core`.
-- It depends on `core`, and imports only types of ocpp-ts, its peer dependency.
-- It is a pure mapping. Subscription, buffering, redaction and storage stay in
+- Subscription, buffering, redaction and storage stay in
   the application.
 - What the format cannot represent, a transport event for instance, gives a
   reason and no record.
-
-Other languages have no such package to provide.
 
 ### Dependency direction
 
@@ -123,9 +127,8 @@ application ──▶ jsonl ───▶ core
   application code. No package depends on `ocpp-ts`.
 - Applications may depend on `core` alone, for example to validate records
   received one by one over a transport.
-- Neither package depends on a runtime-specific API. Runtime-specific code
-  lives in applications, examples or a future, separately published adapter
-  package.
+- No package depends on a runtime-specific API. Runtime-specific code
+  lives in applications and examples.
 
 ### Out of scope
 
@@ -139,7 +142,7 @@ The following stay outside the generic SDK, in the applications that use it:
   fixtures;
 - transports: SSE, WebSocket, Socket.IO and similar.
 
-A feature belongs in the SDK only if every producer or consumer of the format
+A feature belongs in `core` or `jsonl` only if every producer or consumer of the format
 needs it in the same form.
 
 ## Public API and extension points

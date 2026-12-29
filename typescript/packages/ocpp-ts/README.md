@@ -106,7 +106,8 @@ or error details, even when ocpp-ts was asked to keep the text. To keep them,
 ask on both sides:
 
 - ocpp-ts: `observation: "raw"` on the endpoint, or `capture: "raw"` or
-  `"decoded"` on the inspector;
+  `"decoded"` on the inspector. Prefer `"decoded"`, which parses each frame
+  once; it has no size bound;
 - here: `traceMessage(event, source, { content: "raw" })`.
 
 **Such records hold personal data**, badge ids for instance. Nothing is

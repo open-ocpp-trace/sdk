@@ -1,6 +1,7 @@
 import { createCsms, defineOffer, onEvent, type EndpointEvent } from "@open-ocpp-stack/ocpp-ts";
 import { acceptMemory, createMemoryLink } from "@open-ocpp-stack/ocpp-ts/transports/memory";
 import { schemas as v21 } from "@open-ocpp-stack/ocpp-ts/validation/v21";
+import { boundText } from "@open-ocpp-stack/ocpp-ts/wire";
 import { describe, expect, it } from "vite-plus/test";
 
 import { traceMessage, type ObservedMessage, type TraceSource } from "../src/index.ts";
@@ -137,9 +138,9 @@ describe("traceMessage", () => {
     const id = "i".repeat(40);
     const action = "A".repeat(70);
     const cut = {
-      messageId: `${"i".repeat(36)}…`,
-      action: `${"A".repeat(64)}…`,
-      errorCode: `${"E".repeat(64)}…`,
+      messageId: boundText(id, 36),
+      action: boundText(action, 64),
+      errorCode: boundText("E".repeat(70), 64),
     };
     expect(traceMessage(event(cut), JSON_CSMS)).toEqual({ ok: false, reason: "unknown-action" });
     const reply = recordOf(traceMessage(event({ ...cut, messageType: 4 }), JSON_CSMS));
@@ -189,7 +190,7 @@ describe("traceMessage", () => {
     expect(id({ addressing, messageType: 3 })).toBe("urn:request");
     expect(id({ addressing, messageType: 4 })).toBe("urn:request");
     expect(id({})).toBeUndefined();
-    expect(id({ addressing: { messageId: `${"u".repeat(512)}…` } })).toBeUndefined();
+    expect(id({ addressing: { messageId: boundText("u".repeat(600), 512) } })).toBeUndefined();
     const { meta } = recordOf(traceMessage(event({ addressing }), SOAP_CSMS));
     expect(meta).toMatchObject({ ocppTs: { exchangeId: "m1" } });
   });
@@ -202,19 +203,16 @@ describe("traceMessage", () => {
       '[2,"b1","Heartbeat",{}]',
     ]);
     // An untyped caller may give every event of an endpoint.
-    const results = events.map((told) => [
-      told.type,
-      traceMessage(told as ObservedMessage, { ...JSON_CSMS, version: "2.1" }, RAW),
-    ]);
-    const refused = (type: string, reason: string) => [type, { ok: false, reason }];
-    expect(results[0]).toEqual(refused("session-opened", "not-a-message"));
-    expect(results.at(-1)).toEqual(refused("session-ended", "not-a-message"));
-    expect(results).toContainEqual(refused("message-observed", "unsupported-message-type"));
-    expect(results).toContainEqual(refused("message-observed", "unknown-message-type"));
-    const records = events.flatMap((told) => {
-      const traced = traceMessage(told as ObservedMessage, JSON_CSMS, RAW);
-      return traced.ok ? [recordOf(traced)] : [];
-    });
+    const traced = events.map((told) => ({
+      type: told.type,
+      result: traceMessage(told as ObservedMessage, { ...JSON_CSMS, version: "2.1" }, RAW),
+    }));
+    const refused = (type: string, reason: string) => ({ type, result: { ok: false, reason } });
+    expect(traced[0]).toEqual(refused("session-opened", "not-a-message"));
+    expect(traced.at(-1)).toEqual(refused("session-ended", "not-a-message"));
+    expect(traced).toContainEqual(refused("message-observed", "unsupported-message-type"));
+    expect(traced).toContainEqual(refused("message-observed", "unknown-message-type"));
+    const records = traced.flatMap(({ result }) => (result.ok ? [recordOf(result)] : []));
     expect(records.filter(({ messageType }) => messageType === "CALL")).toMatchObject([
       { chargePointId: "CP-001", messageId: "b1", action: "Heartbeat" },
     ]);

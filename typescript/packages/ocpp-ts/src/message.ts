@@ -1,11 +1,10 @@
 import type { Binding, Role, Version } from "@open-ocpp-stack/ocpp-ts/model";
-import type { SessionEvent } from "@open-ocpp-stack/ocpp-ts/rpc";
+import type { EndpointEvent, SessionEvent } from "@open-ocpp-stack/ocpp-ts/rpc";
 
 import {
   ADDRESSING_LIMIT,
   framePartsOf,
-  MESSAGE_ID_LIMIT,
-  NAME_LIMIT,
+  metadataParts,
   parse,
   toRecord,
   whole,
@@ -20,11 +19,13 @@ type MessageObserved = Extract<SessionEvent, { readonly type: "message-observed"
  * A `message-observed` event of ocpp-ts, from a session or from an endpoint.
  * Only an endpoint tells the connection and the station.
  */
-export type ObservedMessage = MessageObserved & {
-  readonly identity?: string;
-  readonly connectionId?: string;
-  readonly endpointSequence?: number;
-};
+export type ObservedMessage = MessageObserved &
+  Partial<
+    Pick<
+      Extract<EndpointEvent, { readonly type: "message-observed" }>,
+      "identity" | "connectionId" | "endpointSequence"
+    >
+  >;
 
 /**
  * Where an event was observed, which the event does not say. A session of
@@ -76,19 +77,8 @@ export function traceMessage(
   return toRecord(envelope, parts);
 }
 
-/** What the event tells without the text. */
-function metadataOf(event: ObservedMessage): Parts {
-  const code = whole(event.errorCode, NAME_LIMIT);
-  return {
-    messageType: event.messageType,
-    messageId: whole(event.messageId, MESSAGE_ID_LIMIT),
-    action: whole(event.action, NAME_LIMIT),
-    error: code === undefined ? {} : { code },
-  };
-}
-
 function jsonParts(event: ObservedMessage, raw: boolean): Parts | TraceResult {
-  const metadata = metadataOf(event);
+  const metadata = metadataParts(event);
   if (!raw || event.raw === undefined) return metadata;
   // No type was read: the text is no OCPP message at all.
   if (event.messageType === undefined) return untraceable("unknown-message-type");
@@ -105,7 +95,7 @@ function jsonParts(event: ObservedMessage, raw: boolean): Parts | TraceResult {
 function soapParts(event: ObservedMessage, raw: boolean): Parts {
   const { messageId, relatesTo } = event.addressing ?? {};
   return {
-    ...metadataOf(event),
+    ...metadataParts(event),
     messageId: whole(event.messageType === 2 ? messageId : relatesTo, ADDRESSING_LIMIT),
     ...(raw && event.payload !== undefined && { payload: event.payload }),
     ...(raw && event.raw !== undefined && { raw: event.raw }),
@@ -130,17 +120,14 @@ function metaOf(
   };
 }
 
-const NO_REFUSAL: { readonly reason?: undefined; readonly code?: undefined } = {};
-
 /** The keys of the peer's payload make the paths of a failure: it goes with the content. */
 function verdictOf(verdict: MessageObserved["verdict"], raw: boolean): Record<string, unknown> {
-  const { kind } = verdict;
-  const { reason, code } = verdict.kind === "refused" ? verdict : NO_REFUSAL;
-  const failure = "failure" in verdict ? verdict.failure : undefined;
+  const refused = verdict.kind === "refused" ? verdict : undefined;
+  const failure = raw && "failure" in verdict ? verdict.failure : undefined;
   return {
-    kind,
-    ...(reason !== undefined && { reason }),
-    ...(code !== undefined && { code }),
-    ...(raw && failure !== undefined && { failure }),
+    kind: verdict.kind,
+    ...(refused?.reason !== undefined && { reason: refused.reason }),
+    ...(refused?.code !== undefined && { code: refused.code }),
+    ...(failure !== undefined && { failure }),
   };
 }

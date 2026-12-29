@@ -78,7 +78,7 @@ jobs:
         run: |
           # Assigned first so that a failing pack fails the step instead of
           # yielding an empty list.
-          packed="$(sh scripts/pack-release.sh "$RUNNER_TEMP/release" core jsonl ocpp-ts)"
+          packed="$(sh scripts/pack-release.sh "$RUNNER_TEMP/release")"
           mapfile -t tarballs <<<"$packed"
           sh scripts/verify-packages.sh "${tarballs[@]}"
           # One version for every package, and the others pin core to it.

@@ -41,7 +41,7 @@ step "build every package"
 (cd "$workspace" && vp run -r pack)
 
 step "pack every package as published"
-sh "$workspace/scripts/pack-release.sh" "$tmp/tarballs" core jsonl ocpp-ts
+sh "$workspace/scripts/pack-release.sh" "$tmp/tarballs"
 
 step "verify the tarballs"
 sh "$workspace/scripts/verify-packages.sh" "$tmp"/tarballs/*.tgz
@@ -61,9 +61,7 @@ EOF
 sdk=$(node -p 'require(process.argv[1]).devDependencies["@open-ocpp-stack/ocpp-ts"]' \
   "$workspace/packages/ocpp-ts/package.json")
 (cd "$consumer" && npm install --no-audit --no-fund --ignore-scripts \
-  "$tmp"/tarballs/open-ocpp-trace-core-*.tgz \
-  "$tmp"/tarballs/open-ocpp-trace-jsonl-*.tgz \
-  "$tmp"/tarballs/open-ocpp-trace-ocpp-ts-*.tgz \
+  "$tmp"/tarballs/*.tgz \
   "@open-ocpp-stack/ocpp-ts@$sdk")
 
 step "import every entry point under Node.js"

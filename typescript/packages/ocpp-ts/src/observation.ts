@@ -2,11 +2,9 @@ import type { WireObservation } from "@open-ocpp-stack/ocpp-ts/wire";
 
 import {
   framePartsOf,
-  MESSAGE_ID_LIMIT,
-  NAME_LIMIT,
+  metadataParts,
   parse,
   toRecord,
-  whole,
   type Envelope,
   type Parts,
 } from "./record.ts";
@@ -63,11 +61,5 @@ function partsOf(observation: WireObservation, raw: boolean): Parts | TraceResul
     const parts = framePartsOf(value);
     return "ok" in parts ? parts : { ...parts, raw: text };
   }
-  const code = whole(metadata.errorCode, NAME_LIMIT);
-  return {
-    messageType: metadata.messageType,
-    messageId: whole(metadata.messageId, MESSAGE_ID_LIMIT),
-    action: whole(metadata.action, NAME_LIMIT),
-    error: code === undefined ? {} : { code },
-  };
+  return metadataParts(metadata);
 }

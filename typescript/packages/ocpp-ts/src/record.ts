@@ -33,6 +33,7 @@ export function toRecord(envelope: Envelope, parts: Parts): TraceResult {
     ...(connectorId !== undefined && { connectorId }),
   };
   const id = messageId !== undefined && { messageId };
+  const reply = { ...id, ...(action !== undefined && { action }) };
   const after = {
     ...("payload" in parts && { payload: parts.payload }),
     ...(raw !== undefined && { raw }),
@@ -43,27 +44,11 @@ export function toRecord(envelope: Envelope, parts: Parts): TraceResult {
       if (action === undefined) return untraceable("unknown-action");
       return { ok: true, record: { ...before, messageType: "CALL", ...id, action, ...after } };
     case 3:
-      return {
-        ok: true,
-        record: {
-          ...before,
-          messageType: "CALLRESULT",
-          ...id,
-          ...(action !== undefined && { action }),
-          ...after,
-        },
-      };
+      return { ok: true, record: { ...before, messageType: "CALLRESULT", ...reply, ...after } };
     case 4:
       return {
         ok: true,
-        record: {
-          ...before,
-          messageType: "CALLERROR",
-          ...id,
-          ...(action !== undefined && { action }),
-          error,
-          ...after,
-        },
+        record: { ...before, messageType: "CALLERROR", ...reply, error, ...after },
       };
     default:
       return untraceable(
@@ -132,9 +117,25 @@ export function whole(text: string | undefined, limit: number): string | undefin
 }
 
 /** The bounds of ocpp-ts, in UTF-16 code units. */
-export const MESSAGE_ID_LIMIT = 36;
-export const NAME_LIMIT = 64;
+const MESSAGE_ID_LIMIT = 36;
+const NAME_LIMIT = 64;
 export const ADDRESSING_LIMIT = 512;
+
+/** The parts that ocpp-ts tells of a message without its text. */
+export function metadataParts(told: {
+  readonly messageType?: number;
+  readonly messageId?: string;
+  readonly action?: string;
+  readonly errorCode?: string;
+}): Parts {
+  const code = whole(told.errorCode, NAME_LIMIT);
+  return {
+    messageType: told.messageType,
+    messageId: whole(told.messageId, MESSAGE_ID_LIMIT),
+    action: whole(told.action, NAME_LIMIT),
+    error: code === undefined ? undefined : { code },
+  };
+}
 
 /** The connector that a CALL names: OCPP 1.x at the top level, 2.x there or in `evse`. */
 function connectorIdOf(payload: unknown): number | undefined {

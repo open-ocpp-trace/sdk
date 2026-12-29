@@ -78,4 +78,13 @@ describe("traceObservation", () => {
     // The codec tells no action of a frame that it refuses.
     expect(traceObservation(long)).toEqual({ ok: false, reason: "unknown-action" });
   });
+
+  it("knows what the inspector cuts, at its own bounds", () => {
+    const action = observe(JSON.stringify([2, "m1", "A".repeat(65), {}]));
+    expect(traceObservation(action)).toEqual({ ok: false, reason: "unknown-action" });
+    const code = observe(JSON.stringify([4, "m1", "E".repeat(65), "", {}]));
+    expect(recordOf(traceObservation(code))).toMatchObject({ error: {} });
+    const id = observe(JSON.stringify([3, "i".repeat(37), {}]));
+    expect(recordOf(traceObservation(id))).not.toHaveProperty("messageId");
+  });
 });
