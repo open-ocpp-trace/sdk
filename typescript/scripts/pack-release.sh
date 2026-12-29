@@ -3,7 +3,7 @@
 #
 # Usage, from typescript/: sh scripts/pack-release.sh <destination> [package...]
 # where each package is a directory name under packages/ (default: core
-# jsonl). Build the packages first (`vp run -r pack`).
+# jsonl ocpp-ts). Build the packages first (`vp run -r pack`).
 #
 # For each package:
 #   1. `bun pm pack` in the package rewrites `workspace:*` dependencies to
@@ -29,7 +29,7 @@ license="$workspace/../LICENSE"
 mkdir -p -- "$1"
 destination=$(CDPATH='' cd -- "$1" && pwd)
 shift
-[ "$#" -gt 0 ] || set -- core jsonl
+[ "$#" -gt 0 ] || set -- core jsonl ocpp-ts
 
 staging=$(mktemp -d "${TMPDIR:-/tmp}/open-ocpp-trace-pack.XXXXXX")
 trap 'rm -rf -- "$staging"' EXIT

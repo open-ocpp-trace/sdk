@@ -8,6 +8,8 @@ import * as core from "@open-ocpp-trace/core";
 import * as jsonl from "@open-ocpp-trace/jsonl";
 import * as reader from "@open-ocpp-trace/jsonl/reader";
 import * as writer from "@open-ocpp-trace/jsonl/writer";
+import * as ocppTs from "@open-ocpp-trace/ocpp-ts";
+import { createWireInspector } from "@open-ocpp-stack/ocpp-ts/wire";
 
 const ENTRY_POINTS = {
   "@open-ocpp-trace/core": [
@@ -25,6 +27,7 @@ const ENTRY_POINTS = {
     ],
   ],
   "@open-ocpp-trace/jsonl/reader": [reader, ["readRecords", "parseRecord", "JsonlReadError"]],
+  "@open-ocpp-trace/ocpp-ts": [ocppTs, ["traceMessage", "traceObservation"]],
   "@open-ocpp-trace/jsonl/writer": [
     writer,
     ["serializeRecord", "serializeRecords", "writeRecords", "JsonlWriteError"],
@@ -62,6 +65,19 @@ const record = {
   raw: '[2,"smoke-1","Heartbeat",{}]',
 };
 assert.equal(core.validateRecord(record).ok, true);
+
+// The same record from the frame, observed by the installed ocpp-ts SDK.
+const traced = [];
+createWireInspector({
+  capture: "raw",
+  now: () => new Date(record.timestamp),
+  onObservation: (seen) => void traced.push(ocppTs.traceObservation(seen, { content: "raw" })),
+}).observe(record.raw, { direction: "station-to-csms", version: "1.6" });
+assert.equal(traced[0].ok, true);
+const { meta, ocppVersion, ...same } = traced[0].record;
+assert.equal(ocppVersion, "1.6");
+assert.equal(meta.ocppTs.observer, "relay");
+assert.deepEqual(same, record);
 
 const written = [];
 const count = await writer.writeRecords([record], { write: (line) => void written.push(line) });

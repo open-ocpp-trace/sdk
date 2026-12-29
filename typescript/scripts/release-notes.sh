@@ -3,7 +3,7 @@
 #
 # Usage, from typescript/: sh scripts/release-notes.sh <version> [package...]
 # where each package is a directory name under packages/ (default: core
-# jsonl).
+# jsonl ocpp-ts).
 #
 # For each package, prints a `## <package name>` heading followed by the
 # body of the `## [<version>]` section of its CHANGELOG.md: the lines after
@@ -21,7 +21,7 @@ fi
 workspace=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 version=$1
 shift
-[ "$#" -gt 0 ] || set -- core jsonl
+[ "$#" -gt 0 ] || set -- core jsonl ocpp-ts
 
 separator=
 for package in "$@"; do

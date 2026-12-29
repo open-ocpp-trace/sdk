@@ -158,7 +158,7 @@ jobs:
           [ "$actual" = "$expected" ]
           [ "$(node -p 'process.versions.node.split(".")[0]')" = 22 ]
       - run: bun install --frozen-lockfile
-      # Packs core and jsonl as published, checks the tarballs (contents,
+      # Packs every package as published, checks the tarballs (contents,
       # publint, attw), installs them with npm into a project
       # outside the workspace, imports them under Node.js and Bun and
       # type-checks a TypeScript consumer. This is `vp run smoke`, called

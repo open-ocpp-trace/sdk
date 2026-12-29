@@ -82,7 +82,7 @@ Shell scripts are checked with `shellcheck`:
 shellcheck conformance/fetch.sh typescript/scripts/*.sh
 ```
 
-`vp run smoke` builds and packs both packages, checks each tarball with
+`vp run smoke` builds and packs every package, checks each tarball with
 `typescript/scripts/verify-packages.sh` (packed files, `exports` targets,
 `publint --strict`, `attw --profile esm-only`), then installs the tarballs in
 a project outside the workspace, imports every entry point under Node.js and
@@ -117,7 +117,7 @@ builds.
   test or CI job that proves it, in
   [docs/compatibility.md](docs/compatibility.md). A new claim comes with its
   test.
-- **Package boundaries.** `core` has no I/O; `jsonl` depends on `core`, never
+- **Package boundaries.** `core` has no I/O; `jsonl` and `ocpp-ts` depend on `core`, never
   the reverse. The packages' sources use no runtime-specific API: no `node:*`,
   `Bun`, DOM or `process`. Tests may use Node.js APIs.
 
@@ -169,7 +169,9 @@ released together, at one shared version; the procedure is in [typescript/RELEAS
 the changelogs are
 [`typescript/packages/core/CHANGELOG.md`](typescript/packages/core/CHANGELOG.md)
 and
-[`typescript/packages/jsonl/CHANGELOG.md`](typescript/packages/jsonl/CHANGELOG.md).
+[`typescript/packages/jsonl/CHANGELOG.md`](typescript/packages/jsonl/CHANGELOG.md)
+and
+[`typescript/packages/ocpp-ts/CHANGELOG.md`](typescript/packages/ocpp-ts/CHANGELOG.md).
 How SDK and format versions relate is in
 [docs/architecture.md](docs/architecture.md#versioning).
 

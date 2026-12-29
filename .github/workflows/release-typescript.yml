@@ -1,6 +1,6 @@
 name: Release TypeScript packages
 
-# Publishes the packages of the TypeScript workspace, core then jsonl, at
+# Publishes the packages of the TypeScript workspace, core, jsonl then ocpp-ts, at
 # one shared version, to the npm registry of GitHub Packages
 # (https://npm.pkg.github.com), then tags the release
 # `typescript-v<version>` and creates its GitHub release. Started by hand
@@ -69,7 +69,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: vp check
       - run: vp test
-      # Builds every package, packs and verifies core and jsonl, installs
+      # Builds every package, packs and verifies them, installs
       # them into a clean consumer and imports them under Node.js and Bun.
       - name: Smoke test
         run: sh scripts/smoke-consumer.sh
@@ -78,10 +78,10 @@ jobs:
         run: |
           # Assigned first so that a failing pack fails the step instead of
           # yielding an empty list.
-          packed="$(sh scripts/pack-release.sh "$RUNNER_TEMP/release" core jsonl)"
+          packed="$(sh scripts/pack-release.sh "$RUNNER_TEMP/release" core jsonl ocpp-ts)"
           mapfile -t tarballs <<<"$packed"
           sh scripts/verify-packages.sh "${tarballs[@]}"
-          # One version for every package, and jsonl pins core to it.
+          # One version for every package, and the others pin core to it.
           version="$(node scripts/release-manifest.ts lockstep "${tarballs[@]}")"
           {
             echo "version=$version"
@@ -145,7 +145,7 @@ jobs:
           # npm fails with E404 for an unknown package or version; any
           # other failure (network, registry, authentication) leaves the
           # answer unknown.
-          for package in core jsonl; do
+          for package in core jsonl ocpp-ts; do
             name="$SCOPE/$package"
             errors="$RUNNER_TEMP/npm-view-$package.err"
             rc=0
@@ -219,14 +219,14 @@ jobs:
           VERSION: ${{ needs.verify.outputs.version }}
           DRY_RUN: ${{ inputs.dry-run }}
           NODE_AUTH_TOKEN: ${{ github.token }}
-        # Core first: jsonl depends on its exact version. A package already
+        # Core first: the others depend on its exact version. A package already
         # on the registry is skipped, so « Re-run failed jobs » can finish a
-        # run that published core and failed on jsonl.
+        # run that published core and failed on another one.
         # No --provenance: npm provenance is not documented for GitHub
         # Packages. Visibility is set in the package settings, not by
         # --access.
         run: |
-          for package in core jsonl; do
+          for package in core jsonl ocpp-ts; do
             name="$SCOPE/$package"
             tarball="./release/open-ocpp-trace-$package-$VERSION.tgz"
             if [ "$DRY_RUN" = true ]; then

@@ -1,7 +1,7 @@
 # Releasing the TypeScript packages
 
 The packages of this workspace (`@open-ocpp-trace/core`,
-`@open-ocpp-trace/jsonl`) are released together, at one shared version, by
+`@open-ocpp-trace/jsonl`, `@open-ocpp-trace/ocpp-ts`) are released together, at one shared version, by
 the manually started workflow
 [`.github/workflows/release-typescript.yml`](../.github/workflows/release-typescript.yml).
 It is never triggered by a push or a tag.
@@ -23,16 +23,16 @@ and the workflow refuses to release a tagged version again.
 - The packages are released in lockstep: one
   [Semantic Versioning](https://semver.org/) version, set in the
   `package.json` of every package, and every release publishes all of
-  them. `jsonl` depends on the exact version of `core` (`workspace:*` is
+  them. `jsonl` and `ocpp-ts` depend on the exact version of `core` (`workspace:*` is
   replaced at pack time), so a separate release of `core` would leave
-  `jsonl` on the previous one; a shared version keeps the pair
+  them on the previous one; a shared version keeps them
   consistent and tells users which versions go together.
 - The version follows the largest change of any package: a breaking
-  change in `core` is a major release of both. A package without change
+  change in `core` is a major release of all. A package without change
   is released at the new version anyway, with the changelog entry shown
   under [Changelog](#changelog).
 - The workflow refuses a release whose packages are at different
-  versions, or whose `jsonl` does not pin `core` to that version
+  versions, or of which one does not pin `core` to that version
   (`scripts/release-manifest.ts lockstep`).
 - The version is independent of the format version
   (`schemaVersion`, owned by the
@@ -61,7 +61,7 @@ Each package has a `CHANGELOG.md` following
   is the shared tag `typescript-v<version>`; the `[0.1.0]` links keep
   pointing to the per-package tags of that release (see [Tags](#tags)).
 
-Every release has a section in both changelogs, even for a package that
+Every release has a section in every changelog, even for a package that
 did not change; the workflow refuses a real release when either lacks
 `## [<version>]`. Such a section says only that the package follows the
 new version of its dependency, for example in `jsonl`:
@@ -129,27 +129,27 @@ The `verify` job, on the commit the workflow is started on:
 1. fetches the pinned conformance corpus (`conformance/fetch.sh`);
 2. `bun install --frozen-lockfile`, `vp check`, `vp test`;
 3. the clean-consumer smoke test (`scripts/smoke-consumer.sh`): builds,
-   packs and verifies both packages, installs the tarballs with npm in a
+   packs and verifies every package, installs the tarballs with npm in a
    project outside the workspace, imports every entry point under Node.js
    and Bun and type-checks a TypeScript consumer;
-4. packs both packages with `scripts/pack-release.sh` and checks the
+4. packs every package with `scripts/pack-release.sh` and checks the
    tarballs with `scripts/verify-packages.sh`: only `package.json`,
    `README.md`, `LICENSE` and `dist/` are packed, every `exports` target
    exists, the development-only `@open-ocpp-trace/source` condition and
    `workspace:` dependencies are gone, `publint --strict` and
    `attw --profile esm-only` pass (see the [README](README.md#packed-packages));
-5. checks the lockstep with `scripts/release-manifest.ts lockstep`: both
-   tarballs carry the same version, and the packed `jsonl` depends on
+5. checks the lockstep with `scripts/release-manifest.ts lockstep`: the
+   tarballs carry the same version, and the packed `jsonl` and `ocpp-ts` depend on
    exactly that version of `core`;
 6. extracts the release notes with `scripts/release-notes.sh` and shows
    them in the run summary; a real release fails when either changelog
    has no `## [<version>]` section with entries, a dry run only warns;
-7. checks that the tag `typescript-v<version>` and both
+7. checks that the tag `typescript-v<version>` and every
    `<package>@<version>` do not exist yet and, for a real release, that the
    version is not `0.0.0`.
 
 The `publish` job publishes **those** tarballs, uploaded as an artifact; it
-does not rebuild. It publishes `core` first, then `jsonl`, which depends on
+does not rebuild. It publishes `core` first, then `jsonl` and `ocpp-ts`, which depend on
 it.
 
 ## Permissions
@@ -167,23 +167,24 @@ it.
 
 1. Open a pull request that sets the same `version` in
    `typescript/packages/core/package.json` and
-   `typescript/packages/jsonl/package.json`, and moves the `Unreleased`
-   entries of both `CHANGELOG.md` under the new version heading, with the
+   `typescript/packages/jsonl/package.json` and
+   `typescript/packages/ocpp-ts/package.json`, and moves the `Unreleased`
+   entries of every `CHANGELOG.md` under the new version heading, with the
    entry of [Changelog](#changelog) for a package without change (and
    updates the READMEs if the supported format versions change). Merge it
    into `main`.
 2. Actions → « Release TypeScript packages » → « Run workflow » on `main`,
    keep **dry-run** ticked. Approve the `github-packages` environment when
    asked. The run summary shows the release notes; the publish step runs
-   `npm publish --dry-run` on both tarballs and prints their contents,
+   `npm publish --dry-run` on every tarball and prints their contents,
    names, versions and tags. No tag or release is created.
 3. Run it again with **dry-run** unticked and approve. The workflow
-   publishes `core` then `jsonl` with `npm publish ./release/<tarball>
+   publishes `core`, `jsonl` then `ocpp-ts` with `npm publish ./release/<tarball>
    --registry https://npm.pkg.github.com` (npm 11.21.1, Node.js 24), then
    creates the tag `typescript-v<version>` and its GitHub release. It
    passes no `--provenance`: GitHub Packages does not document npm
    provenance.
-4. Check both package pages on GitHub: version, linked repository and
+4. Check every package page on GitHub: version, linked repository and
    visibility (see prerequisite 3), and the GitHub release. Then, with a
    token that has `read:packages`:
 
@@ -214,7 +215,7 @@ The re-run is safe at every step:
 ## Dry run
 
 A dry run (the default) runs the whole `verify` job and
-`npm publish --dry-run` on both verified tarballs, then stops: nothing is
+`npm publish --dry-run` on every verified tarball, then stops: nothing is
 sent to the registry and no tag or release is created. It still needs the
 `github-packages` environment approval.
 
@@ -223,7 +224,7 @@ To check the tarballs and the release notes locally instead, from
 
 ```sh
 vp run -r pack
-sh scripts/pack-release.sh /tmp/open-ocpp-trace-release core jsonl
+sh scripts/pack-release.sh /tmp/open-ocpp-trace-release core jsonl ocpp-ts
 sh scripts/verify-packages.sh /tmp/open-ocpp-trace-release/*.tgz
 node scripts/release-manifest.ts lockstep /tmp/open-ocpp-trace-release/*.tgz
 sh scripts/release-notes.sh <version>
